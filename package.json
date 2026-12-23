@@ -1,0 +1,9 @@
+{
+  "name": "gesture-christmas-tree",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Grand Luxury 3D Gesture-Controlled Christmas Tree with Three.js & MediaPipe",
+  "scripts": {
+    "start": "python3 -m http.server 8765"
+  }
+}

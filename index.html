@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grand Luxury Tree · 手势控制圣诞树</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@400;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Drag & Drop Overlay -->
+  <div id="drop-overlay" class="drop-overlay hidden">
+    <div class="drop-card">
+      <div class="drop-icon">✨</div>
+      <div class="drop-title">松开即可添加照片到圣诞树</div>
+      <div class="drop-subtitle">支持多张 JPG / PNG / WebP 图片</div>
+    </div>
+  </div>
+
+  <!-- UI Overlay -->
+  <div id="ui-layer" class="ui-layer">
+    <!-- Top Title -->
+    <header class="top-header">
+      <h1 class="main-title">MERRY CHRISTMAS</h1>
+      <p class="subtitle">GRAND LUXURY INTERACTIVE TREE</p>
+    </header>
+
+    <!-- Top Right Controls -->
+    <div class="top-right-controls">
+      <label class="btn btn-gold" for="photo-upload-input" title="上传你自己的照片挂到圣诞树上">
+        <svg viewBox="0 0 24 24" class="btn-icon" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" y1="3" x2="12" y2="15" />
+        </svg>
+        <span>UPLOAD PHOTOS</span>
+      </label>
+      <input id="photo-upload-input" type="file" accept="image/*" multiple hidden />
+
+      <button id="btn-camera" class="btn btn-dark" type="button" title="开启/关闭摄像头手势控制">
+        <svg viewBox="0 0 24 24" class="btn-icon" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M23 7l-7 5 7 5V7z" />
+          <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+        </svg>
+        <span id="btn-camera-label">ENABLE GESTURE</span>
+      </button>
+
+      <div class="btn-row">
+        <button id="btn-reset" class="btn btn-dark btn-compact" type="button" title="重置视角与照片">
+          RESET
+        </button>
+        <button id="btn-hide-ui" class="btn btn-dark btn-compact" type="button" title="隐藏界面 (快捷键 H)">
+          HIDE UI
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Left: Music + Webcam Preview -->
+    <div class="bottom-left-panel">
+      <div id="webcam-wrapper" class="webcam-wrapper hidden">
+        <video id="webcam-video" autoplay playsinline muted></video>
+        <canvas id="hand-canvas"></canvas>
+        <div id="webcam-badge" class="webcam-badge">TRACKING</div>
+      </div>
+
+      <div class="music-controls">
+        <button id="btn-music" class="circle-btn music-btn" type="button" title="播放/暂停圣诞音乐 (空格键)">
+          <svg id="icon-music-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+          <span class="music-wave"></span>
+        </button>
+        <button id="btn-melody" class="pill-mini" type="button" title="切换圣诞曲目">
+          <span id="melody-name">We Wish You</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Center: Mode Buttons + Gesture Status Pill -->
+    <div class="bottom-center-panel">
+      <div class="mode-buttons">
+        <button
+          id="btn-mode-tree"
+          class="mode-btn active"
+          data-mode="TREE"
+          type="button"
+          title="聚拢成树 · 握拳 ✊"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M12 2L6 10h4l-5 8h14l-5-8h4L12 2z" />
+            <path d="M12 18v4" />
+          </svg>
+        </button>
+
+        <button
+          id="btn-mode-scatter"
+          class="mode-btn"
+          data-mode="SCATTER"
+          type="button"
+          title="星云散开 · 张开手掌 🖐️"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <circle cx="12" cy="12" r="2.2" />
+            <circle cx="5" cy="7" r="1.4" />
+            <circle cx="19" cy="7" r="1.4" />
+            <circle cx="6" cy="18" r="1.4" />
+            <circle cx="18" cy="17" r="1.4" />
+            <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+          </svg>
+        </button>
+
+        <button
+          id="btn-mode-focus"
+          class="mode-btn"
+          data-mode="FOCUS"
+          type="button"
+          title="放大照片 · 捏合手势 🤏"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <circle cx="8.5" cy="9.5" r="1.5" />
+            <path d="M21 15l-5-5L5 20" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Focus Photo Navigation Arrows (visible in FOCUS mode) -->
+      <div id="photo-nav" class="photo-nav hidden">
+        <button id="btn-prev-photo" class="nav-arrow" type="button" title="上一张 (←)">‹</button>
+        <span id="photo-counter" class="photo-counter">1 / 8</span>
+        <button id="btn-next-photo" class="nav-arrow" type="button" title="下一张 (→)">›</button>
+      </div>
+
+      <!-- Gesture Status & Hint Pill -->
+      <div id="status-pill" class="status-pill">
+        <span class="status-dot"></span>
+        <span id="status-text">✊ 握拳聚拢成树 · 🖐️ 张开散开旋转 · 🤏 捏合查看照片</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal floating Restore UI button when UI is hidden -->
+  <button id="btn-show-ui" class="restore-ui-btn hidden" type="button" title="显示界面 (H)">
+    SHOW UI
+  </button>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
